@@ -45,7 +45,7 @@
       overflow-x: hidden;
     }
 
-    #admin-bg-layer {
+    #owner-bg-layer {
       background-size: cover;
       background-position: center;
       background-repeat: no-repeat;
@@ -83,13 +83,11 @@
 </head>
 <body class="text-slate-100 flex flex-col justify-center items-center p-4 relative selection:bg-sky-500 selection:text-white">
 
-  <!-- طبقة الخلفية الخاصة بالمالك (منصور) فقط -->
-  <div id="admin-bg-layer" class="fixed inset-0 z-0 hidden pointer-events-none">
-    <img id="admin-bg-img" src="" alt="خلفية النظام" class="w-full h-full object-cover" />
-    <div class="absolute inset-0 bg-slate-950/55 backdrop-blur-[1px]"></div>
+  <div id="owner-bg-layer" class="fixed inset-0 z-0 hidden pointer-events-none">
+    <img id="owner-bg-img" src="" alt="خلفية النظام" class="w-full h-full object-cover" />
+    <div id="owner-bg-overlay" class="absolute inset-0 bg-slate-950/55 backdrop-blur-[1px]"></div>
   </div>
 
-  <!-- الخلفية الافتراضية المتحركة -->
   <div id="default-blobs">
     <div class="fixed top-10 left-10 w-72 h-72 bg-emerald-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-25 animate-blob pointer-events-none"></div>
     <div class="fixed top-10 right-10 w-72 h-72 bg-sky-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-25 animate-blob animation-delay-2000 pointer-events-none"></div>
@@ -98,11 +96,34 @@
 
   <main class="glass-card w-full max-w-md rounded-3xl p-6 sm:p-8 relative z-10 animate-fade-in">
     
-    <!-- الشريط العلوي: الساعة + ختم المطور فقط -->
-    <div class="flex justify-between items-center gap-2 mb-6 pb-4 border-b border-white/10">
+    <div class="flex flex-wrap justify-between items-center gap-2 mb-6 pb-4 border-b border-white/10">
       <div class="flex items-center gap-2 text-sky-400 bg-sky-950/60 px-3 py-1.5 rounded-full border border-sky-500/20 text-xs font-medium">
         <i data-lucide="clock" class="w-3.5 h-3.5"></i>
         <span id="live-clock" dir="ltr">--:-- --</span>
+      </div>
+
+      <!-- أزرار إرفاق وحذف الخلفية الخاصة بالمالك (1239) فقط -->
+      <div id="owner-bg-controls" class="hidden items-center gap-1.5">
+        <input type="file" id="owner-bg-file" accept="image/*" class="hidden" onchange="handleOwnerBgUpload(event)">
+        <button 
+          type="button" 
+          onclick="triggerOwnerBgUpload()" 
+          title="إرفاق صورة خلفية (منصور فقط)"
+          class="flex items-center gap-1.5 text-xs font-medium text-sky-200 bg-sky-500/15 hover:bg-sky-500/25 px-3 py-1.5 rounded-full border border-sky-400/30 transition-all cursor-pointer"
+        >
+          <i data-lucide="image-plus" class="w-3.5 h-3.5 text-sky-300"></i>
+          <span>إرفاق صورة</span>
+        </button>
+
+        <button 
+          type="button" 
+          id="owner-remove-bg-btn"
+          onclick="resetOwnerBg()" 
+          title="حذف الخلفية المخصصة"
+          class="hidden items-center justify-center text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 p-1.5 rounded-full border border-rose-500/25 transition-all cursor-pointer"
+        >
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
       </div>
 
       <div class="flex items-center gap-1.5 text-xs font-bold tracking-wide text-amber-300/90 bg-amber-500/10 px-3 py-1.5 rounded-full border border-amber-500/20">
@@ -205,32 +226,145 @@
   </footer>
 
   <script>
-    // =========================================================================
-    // إعدادات المالك (منصور): ضع رابط صورة الخلفية هنا إذا أردت خلفية مخصصة ثابتة للجميع
-    // اتركه فارغاً '' لاستخدام الخلفية الافتراضية
-    // =========================================================================
-    const ADMIN_CUSTOM_BG_URL = '';
+    // الرقم السري الخاص بالمالك (منصور)
+    const ADMIN_PIN = '1239';
+
+    // خلفية ثابتة اختيارية إذا رغبت بوضع رابط مباشر
+    const ADMIN_BG_URL = '';
 
     // رابط ربط Google Apps Script
     const APPS_SCRIPT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwlLX2sQH-KbizJSLH1oYz0W9AGyxJAt1fmYhJ91JnYB7_aDuov1bpU2qDXZcPrr-s/exec';
 
     lucide.createIcons();
 
-    function applyAdminBackground() {
-      const bgUrl = String(ADMIN_CUSTOM_BG_URL || '').trim();
-      const bgLayer = document.getElementById('admin-bg-layer');
-      const bgImg = document.getElementById('admin-bg-img');
-      const defaultBlobs = document.getElementById('default-blobs');
+    let isOwnerUnlocked = false;
 
-      if (bgUrl) {
-        bgImg.src = bgUrl;
+    function isOwnerParamRequested() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        return params.get('owner') === '1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function syncOwnerControlsVisibility() {
+      const controls = document.getElementById('owner-bg-controls');
+      if (!controls) return;
+      if (isOwnerParamRequested()) {
+        controls.classList.remove('hidden');
+        controls.classList.add('flex');
+      } else {
+        controls.classList.add('hidden');
+        controls.classList.remove('flex');
+      }
+    }
+
+    function applyBackground(imageSrc) {
+      const bgLayer = document.getElementById('owner-bg-layer');
+      const bgImg = document.getElementById('owner-bg-img');
+      const defaultBlobs = document.getElementById('default-blobs');
+      const removeBtn = document.getElementById('owner-remove-bg-btn');
+
+      if (imageSrc && String(imageSrc).trim() !== '') {
+        bgImg.src = imageSrc;
         bgLayer.classList.remove('hidden');
         defaultBlobs.classList.add('hidden');
+        if (removeBtn) {
+          removeBtn.classList.remove('hidden');
+          removeBtn.classList.add('flex');
+        }
       } else {
         bgImg.src = '';
         bgLayer.classList.add('hidden');
         defaultBlobs.classList.remove('hidden');
+        if (removeBtn) {
+          removeBtn.classList.add('hidden');
+          removeBtn.classList.remove('flex');
+        }
       }
+    }
+
+    function triggerOwnerBgUpload() {
+      if (!isOwnerParamRequested()) return;
+
+      if (!isOwnerUnlocked) {
+        const enteredPin = prompt('أدخل الرقم السري الخاص بالمالك لتفعيل إرفاق الخلفية:');
+        if (enteredPin !== ADMIN_PIN) {
+          showStatus('الرقم السري غير صحيح.', 'error');
+          setTimeout(hideStatus, 2500);
+          return;
+        }
+        isOwnerUnlocked = true;
+      }
+
+      document.getElementById('owner-bg-file').click();
+    }
+
+    function handleOwnerBgUpload(event) {
+      if (!isOwnerUnlocked) return;
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showStatus('الرجاء اختيار ملف صورة صالح.', 'error');
+        return;
+      }
+
+      showStatus('جاري تجهيز الصورة كخلفية...', 'loading');
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 1280;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          applyBackground(compressedDataUrl);
+
+          try {
+            localStorage.setItem('ownerCustomBg', compressedDataUrl);
+            showStatus('تم تعيين صورة الخلفية بنجاح!', 'success');
+          } catch (err) {
+            showStatus('تم تطبيق الخلفية لهذه الجلسة.', 'success');
+          }
+          setTimeout(hideStatus, 2500);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetOwnerBg() {
+      if (!isOwnerUnlocked) {
+        const enteredPin = prompt('أدخل الرقم السري الخاص بالمالك لحذف الخلفية:');
+        if (enteredPin !== ADMIN_PIN) {
+          showStatus('الرقم السري غير صحيح.', 'error');
+          setTimeout(hideStatus, 2500);
+          return;
+        }
+        isOwnerUnlocked = true;
+      }
+
+      try { localStorage.removeItem('ownerCustomBg'); } catch (e) {}
+      const fileInput = document.getElementById('owner-bg-file');
+      if (fileInput) fileInput.value = '';
+      applyBackground(ADMIN_BG_URL);
+      showStatus('تمت استعادة الخلفية الافتراضية.', 'success');
+      setTimeout(hideStatus, 2000);
     }
 
     function updateClock() {
@@ -246,9 +380,11 @@
     updateClock();
 
     window.onload = function() {
-      // تطبيق خلفية المالك إن وُجدت وتنظيف أي خلفية قديمة مخزنة لدى المستخدمين
-      try { localStorage.removeItem('mansourCustomBg'); } catch (e) {}
-      applyAdminBackground();
+      syncOwnerControlsVisibility();
+
+      let savedBg = '';
+      try { savedBg = localStorage.getItem('ownerCustomBg') || ''; } catch (e) {}
+      applyBackground(savedBg || ADMIN_BG_URL);
 
       const savedName = localStorage.getItem('familyMemberName');
       const lastAction = localStorage.getItem('familyLastAction');
