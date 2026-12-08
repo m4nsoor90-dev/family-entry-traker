@@ -119,7 +119,7 @@
           <button 
             type="button" 
             onclick="document.getElementById('owner-bg-file').click()" 
-            title="إرفاق صورة خلفية"
+            title="إرفاق صورة خلفية للجميع"
             class="flex items-center gap-1.5 text-xs font-medium text-sky-200 bg-sky-500/15 hover:bg-sky-500/25 px-3 py-1.5 rounded-full border border-sky-400/30 transition-all cursor-pointer"
           >
             <i data-lucide="image-plus" class="w-3.5 h-3.5 text-sky-300"></i>
@@ -320,6 +320,25 @@
       }
     }
 
+    async function fetchSharedBackground() {
+      try {
+        const res = await fetch(`${APPS_SCRIPT_WEB_APP_URL}?t=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.ok) {
+          const sharedBg = String(data.background || '').trim();
+          applyBackground(sharedBg);
+          try {
+            if (sharedBg) localStorage.setItem('ownerCustomBg', sharedBg);
+            else localStorage.removeItem('ownerCustomBg');
+          } catch (e) {}
+        }
+      } catch (e) {}
+    }
+
     function handleNameInput() {
       const currentName = document.getElementById('username').value.trim();
       updateGreeting();
@@ -350,7 +369,7 @@
           isOwnerBgUnlocked = true;
           setOwnerBgControlsVisible(true);
           try { localStorage.setItem('familyMemberName', rawName); } catch (e) {}
-          showStatus('تم التحقق بنجاح (1239)! يمكنك الآن إرفاق صورة للخلفية.', 'success');
+          showStatus('تم التحقق بنجاح (1239)! يمكنك الآن إرفاق صورة للجميع.', 'success');
           setTimeout(hideStatus, 2500);
         } else {
           isOwnerBgUnlocked = false;
@@ -396,6 +415,44 @@
       }
     }
 
+    function compressForSheet(img) {
+      const steps = [
+        { w: 640, q: 0.5 },
+        { w: 480, q: 0.4 },
+        { w: 360, q: 0.3 }
+      ];
+      for (const s of steps) {
+        const canvas = document.createElement('canvas');
+        let w = img.width;
+        let h = img.height;
+        if (w > s.w) {
+          h = Math.round((h * s.w) / w);
+          w = s.w;
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const out = canvas.toDataURL('image/jpeg', s.q);
+        if (out.length <= 48000) return out;
+      }
+      return '';
+    }
+
+    async function pushSharedBg(bgDataUrl) {
+      await fetch(APPS_SCRIPT_WEB_APP_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'setOwnerBg',
+          name: document.getElementById('username').value.trim(),
+          pin: OWNER_PIN,
+          background: bgDataUrl
+        })
+      });
+    }
+
     function handleOwnerBgUpload(event) {
       if (!isOwnerBgUnlocked || !isOwnerName(document.getElementById('username').value)) {
         setOwnerBgControlsVisible(false);
@@ -410,44 +467,35 @@
         return;
       }
 
-      showStatus('جاري تجهيز الصورة كخلفية...', 'loading');
+      showStatus('جاري تجهيز وحفظ الخلفية لجميع الأعضاء...', 'loading');
 
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
-        img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 1280;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > MAX_WIDTH) {
-            height = Math.round((height * MAX_WIDTH) / width);
-            width = MAX_WIDTH;
+        img.onload = async function() {
+          const compressed = compressForSheet(img);
+          if (!compressed) {
+            showStatus('حجم الصورة كبير جداً، اختر صورة أصغر.', 'error');
+            return;
           }
 
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
-          applyBackground(compressedDataUrl);
+          applyBackground(compressed);
+          try { localStorage.setItem('ownerCustomBg', compressed); } catch (err) {}
 
           try {
-            localStorage.setItem('ownerCustomBg', compressedDataUrl);
-            showStatus('تم تعيين صورة الخلفية بنجاح!', 'success');
+            await pushSharedBg(compressed);
+            showStatus('تم حفظ الخلفية وستظهر عند كل من يفتح الرابط!', 'success');
           } catch (err) {
-            showStatus('تم تطبيق الخلفية لهذه الجلسة.', 'success');
+            showStatus('تعذر إرسال الخلفية للخادم، حاول مرة أخرى.', 'error');
           }
-          setTimeout(hideStatus, 2500);
+          setTimeout(hideStatus, 3000);
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function resetOwnerBg() {
+    async function resetOwnerBg() {
       if (!isOwnerBgUnlocked || !isOwnerName(document.getElementById('username').value)) {
         setOwnerBgControlsVisible(false);
         return;
@@ -457,8 +505,14 @@
       const fileInput = document.getElementById('owner-bg-file');
       if (fileInput) fileInput.value = '';
       applyBackground('');
-      showStatus('تمت استعادة الخلفية الافتراضية.', 'success');
-      setTimeout(hideStatus, 2000);
+
+      try {
+        await pushSharedBg('');
+        showStatus('تمت استعادة الخلفية الافتراضية للجميع.', 'success');
+      } catch (err) {
+        showStatus('تعذر مزامنة الحذف مع الخادم.', 'error');
+      }
+      setTimeout(hideStatus, 2500);
     }
 
     function updateClock() {
@@ -479,6 +533,8 @@
       let savedBg = '';
       try { savedBg = localStorage.getItem('ownerCustomBg') || ''; } catch (e) {}
       if (savedBg) applyBackground(savedBg);
+
+      fetchSharedBackground();
 
       const savedName = localStorage.getItem('familyMemberName');
       const lastAction = localStorage.getItem('familyLastAction');
