@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سجل الدخول والخروج | تصميم منصور</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tajawal', 'sans-serif'],
+          },
+          animation: {
+            'blob': 'blob 7s infinite',
+            'fade-in': 'fadeIn 0.4s ease-out forwards',
+          },
+          keyframes: {
+            blob: {
+              '0%': { transform: 'translate(0px, 0px) scale(1)' },
+              '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+              '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+              '100%': { transform: 'translate(0px, 0px) scale(1)' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0', transform: 'translateY(10px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top right, #0f172a, #1e1b4b, #090d16);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    #custom-bg-layer {
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      transition: opacity 0.5s ease;
+    }
+    
+    .glass-card {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .glass-input {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.3s ease;
+    }
+
+    .glass-input:focus {
+      background: rgba(15, 23, 42, 0.85);
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.3s ease-in-out;
+    }
+  </style>
+</head>
+<body class="text-slate-100 flex flex-col justify-center items-center p-4 relative selection:bg-sky-500 selection:text-white">
+
+  <div id="custom-bg-layer" class="fixed inset-0 z-0 hidden pointer-events-none">
+    <img id="custom-bg-img" src="" alt="خلفية مخصصة" class="w-full h-full object-cover" />
+    <div class="absolute inset-0 bg-slate-950/50 backdrop-blur-[1px]"></div>
+  </div>
+
+  <div id="default-blobs">
+    <div class="fixed top-10 left-10 w-72 h-72 bg-emerald-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-25 animate-blob pointer-events-none"></div>
+    <div class="fixed top-10 right-10 w-72 h-72 bg-sky-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-25 animate-blob animation-delay-2000 pointer-events-none"></div>
+    <div class="fixed -bottom-8 left-20 w-72 h-72 bg-rose-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-20 animate-blob animation-delay-4000 pointer-events-none"></div>
+  </div>
+
+  <main class="glass-card w-full max-w-md rounded-3xl p-6 sm:p-8 relative z-10 animate-fade-in">
+    
+    <div class="flex flex-wrap justify-between items-center gap-2 mb-6 pb-4 border-b border-white/10">
+      <div class="flex items-center gap-2 text-sky-400 bg-sky-950/60 px-3 py-1.5 rounded-full border border-sky-500/20 text-xs font-medium">
+        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+        <span id="live-clock" dir="ltr">--:-- --</span>
+      </div>
+      
+      <div class="flex items-center gap-1.5">
+        <input type="file" id="bg-file-input" accept="image/*" class="hidden" onchange="handleBgUpload(event)">
+        <button 
+          type="button" 
+          onclick="document.getElementById('bg-file-input').click()" 
+          title="إرفاق صورة خلفية من جهازك"
+          class="flex items-center gap-1.5 text-xs font-medium text-slate-200 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full border border-white/15 transition-all cursor-pointer"
+        >
+          <i data-lucide="image-plus" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span>خلفية</span>
+        </button>
+
+        <button 
+          type="button" 
+          id="remove-bg-btn"
+          onclick="removeCustomBg()" 
+          title="العودة للخلفية الافتراضية"
+          class="hidden items-center justify-center text-rose-400 bg-rose-500/15 hover:bg-rose-500/25 p-1.5 rounded-full border border-rose-500/25 transition-all cursor-pointer"
+        >
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 text-xs font-bold tracking-wide text-amber-300/90 bg-amber-500/10 px-3 py-1.5 rounded-full border border-amber-500/20">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+        <span>نظام منصور</span>
+      </div>
+    </div>
+
+    <div class="text-center mb-7">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/30 transform transition hover:scale-105">
+        <i data-lucide="home" class="w-8 h-8 text-white"></i>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-1">
+        سجل الدخول والخروج
+      </h1>
+      <p id="greeting-text" class="text-slate-400 text-sm">
+        مرحباً بك في المنزل، سجل حركتك بضغطة زر
+      </p>
+    </div>
+
+    <div class="mb-6 relative">
+      <label for="username" class="block text-xs font-medium text-slate-300 mb-2 mr-1">
+        الاسم الشخصي (يُحفظ تلقائياً)
+      </label>
+      <div class="relative flex items-center">
+        <i data-lucide="user" class="w-5 h-5 text-slate-400 absolute right-4 pointer-events-none"></i>
+        <input 
+          type="text" 
+          id="username" 
+          placeholder="اكتب اسمك هنا..." 
+          autocomplete="name"
+          oninput="updateGreeting()"
+          class="glass-input w-full py-3.5 pr-12 pl-10 rounded-2xl text-white placeholder-slate-500 text-base font-medium outline-none"
+        />
+        <button 
+          type="button" 
+          id="clear-name-btn" 
+          onclick="clearName()" 
+          title="تغيير الاسم"
+          class="hidden absolute left-3 text-slate-400 hover:text-rose-400 p-1 rounded-lg transition-colors"
+        >
+          <i data-lucide="x-circle" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-6">
+      <button 
+        type="button" 
+        id="btn-in"
+        onclick="sendData('دخول البيت')"
+        class="action-btn group relative overflow-hidden bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold py-4 px-5 rounded-2xl shadow-lg shadow-emerald-950/50 transition-all duration-200 transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2.5"
+      >
+        <div class="bg-white/20 p-1.5 rounded-xl group-hover:scale-110 transition-transform">
+          <i data-lucide="log-in" class="w-5 h-5"></i>
+        </div>
+        <span class="text-base sm:text-lg">دخلت البيت</span>
+      </button>
+
+      <button 
+        type="button" 
+        id="btn-out"
+        onclick="sendData('خروج من البيت')"
+        class="action-btn group relative overflow-hidden bg-gradient-to-br from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white font-bold py-4 px-5 rounded-2xl shadow-lg shadow-rose-950/50 transition-all duration-200 transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2.5"
+      >
+        <div class="bg-white/20 p-1.5 rounded-xl group-hover:scale-110 transition-transform">
+          <i data-lucide="log-out" class="w-5 h-5"></i>
+        </div>
+        <span class="text-base sm:text-lg">طلعت من البيت</span>
+      </button>
+    </div>
+
+    <div id="status-container" class="hidden rounded-2xl p-4 text-sm font-medium flex items-center gap-3 transition-all duration-300 border" role="status" aria-live="polite">
+      <div id="status-icon" class="shrink-0">
+        <span id="icon-loading" class="hidden"><i data-lucide="loader-2" class="w-5 h-5 animate-spin text-sky-400"></i></span>
+        <span id="icon-success" class="hidden"><i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i></span>
+        <span id="icon-error" class="hidden"><i data-lucide="alert-circle" class="w-5 h-5 text-rose-400"></i></span>
+      </div>
+      <div id="msg" class="leading-relaxed"></div>
+    </div>
+
+    <div id="last-record" class="hidden mt-4 pt-3 border-t border-white/10 text-center text-xs text-slate-400">
+      آخر تسجيل لك: <span id="last-record-text" class="text-slate-200 font-semibold"></span>
+    </div>
+
+  </main>
+
+  <footer class="mt-8 text-center relative z-10 animate-fade-in">
+    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-md shadow-inner">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <p class="text-xs sm:text-sm text-slate-300 font-medium">
+        صُنع بكل إبداع وشغف بواسطة 
+        <span class="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-amber-300 to-emerald-400">
+          منصور
+        </span>
+        <span class="text-slate-500 mx-1">|</span>
+        <span class="font-mono text-[11px] text-slate-400">Dev by Mansour &copy; 2026</span>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const APPS_SCRIPT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwlLX2sQH-KbizJSLH1oYz0W9AGyxJAt1fmYhJ91JnYB7_aDuov1bpU2qDXZcPrr-s/exec';
+
+    lucide.createIcons();
+
+    function updateClock() {
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      document.getElementById('live-clock').textContent = `${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    window.onload = function() {
+      const savedName = localStorage.getItem('familyMemberName');
+      const lastAction = localStorage.getItem('familyLastAction');
+      const savedBg = localStorage.getItem('mansourCustomBg');
+      
+      if (savedName) {
+        document.getElementById('username').value = savedName;
+        updateGreeting();
+      }
+      
+      if (lastAction) {
+        showLastRecord(lastAction);
+      }
+
+      if (savedBg) {
+        applyBackgroundImage(savedBg);
+      }
+    };
+
+    function handleBgUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showStatus("الرجاء اختيار ملف صورة صالح (JPG, PNG, WebP).", "error");
+        return;
+      }
+
+      showStatus("جاري تجهيز الصورة كخلفية...", "loading");
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 1280;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          applyBackgroundImage(compressedDataUrl);
+
+          try {
+            localStorage.setItem('mansourCustomBg', compressedDataUrl);
+            showStatus("تم تعيين صورتك كخلفية بنجاح!", "success");
+          } catch (err) {
+            showStatus("تم تطبيق الخلفية لهذه الجلسة.", "success");
+          }
+          setTimeout(hideStatus, 2500);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyBackgroundImage(imageUrl) {
+      const bgLayer = document.getElementById('custom-bg-layer');
+      const bgImg = document.getElementById('custom-bg-img');
+      const defaultBlobs = document.getElementById('default-blobs');
+      const removeBtn = document.getElementById('remove-bg-btn');
+
+      bgImg.src = imageUrl;
+      bgLayer.classList.remove('hidden');
+      
+      defaultBlobs.classList.add('hidden');
+      removeBtn.classList.remove('hidden');
+      removeBtn.classList.add('flex');
+    }
+
+    function removeCustomBg() {
+      const bgLayer = document.getElementById('custom-bg-layer');
+      const bgImg = document.getElementById('custom-bg-img');
+      const defaultBlobs = document.getElementById('default-blobs');
+      const removeBtn = document.getElementById('remove-bg-btn');
+      const fileInput = document.getElementById('bg-file-input');
+
+      try {
+        localStorage.removeItem('mansourCustomBg');
+      } catch (e) {}
+      bgImg.src = '';
+      bgLayer.classList.add('hidden');
+
+      defaultBlobs.classList.remove('hidden');
+      removeBtn.classList.add('hidden');
+      removeBtn.classList.remove('flex');
+      fileInput.value = '';
+      
+      showStatus("تمت استعادة الخلفية الافتراضية.", "success");
+      setTimeout(hideStatus, 2000);
+    }
+
+    function updateGreeting() {
+      const name = document.getElementById('username').value.trim();
+      const greetingEl = document.getElementById('greeting-text');
+      const clearBtn = document.getElementById('clear-name-btn');
+      
+      if (name) {
+        greetingEl.innerHTML = `أهلاً بك يا <span class="text-sky-400 font-bold">${escapeHTML(name)}</span>، نتمنى لك يوماً سعيداً`;
+        clearBtn.classList.remove('hidden');
+      } else {
+        greetingEl.textContent = 'مرحباً بك في المنزل، سجل حركتك بضغطة زر';
+        clearBtn.classList.add('hidden');
+      }
+    }
+
+    function clearName() {
+      try {
+        localStorage.removeItem('familyMemberName');
+      } catch (e) {}
+      const input = document.getElementById('username');
+      input.value = '';
+      input.focus();
+      updateGreeting();
+      hideStatus();
+    }
+
+    function showStatus(message, type = 'info') {
+      const container = document.getElementById('status-container');
+      const msgEl = document.getElementById('msg');
+      const iconLoading = document.getElementById('icon-loading');
+      const iconSuccess = document.getElementById('icon-success');
+      const iconError = document.getElementById('icon-error');
+
+      container.classList.remove(
+        'hidden',
+        'bg-sky-500/20', 'border-sky-500/30', 'text-sky-200',
+        'bg-emerald-500/20', 'border-emerald-500/30', 'text-emerald-200',
+        'bg-rose-500/20', 'border-rose-500/30', 'text-rose-200'
+      );
+
+      iconLoading.classList.add('hidden');
+      iconSuccess.classList.add('hidden');
+      iconError.classList.add('hidden');
+
+      if (type === 'loading') {
+        container.classList.add('bg-sky-500/20', 'border-sky-500/30', 'text-sky-200');
+        iconLoading.classList.remove('hidden');
+      } else if (type === 'success') {
+        container.classList.add('bg-emerald-500/20', 'border-emerald-500/30', 'text-emerald-200');
+        iconSuccess.classList.remove('hidden');
+      } else if (type === 'error') {
+        container.classList.add('bg-rose-500/20', 'border-rose-500/30', 'text-rose-200');
+        iconError.classList.remove('hidden');
+      }
+
+      msgEl.innerText = message;
+    }
+
+    function hideStatus() {
+      document.getElementById('status-container').classList.add('hidden');
+    }
+
+    function showLastRecord(text) {
+      const container = document.getElementById('last-record');
+      const textEl = document.getElementById('last-record-text');
+      textEl.textContent = text;
+      container.classList.remove('hidden');
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      }[tag]));
+    }
+
+    async function sendData(status) {
+      const nameInput = document.getElementById('username');
+      const name = nameInput.value.trim();
+
+      if (!name) {
+        showStatus("الرجاء كتابة اسمك أولاً قبل التسجيل!", "error");
+        nameInput.classList.add('animate-shake', 'border-rose-500');
+        nameInput.focus();
+        setTimeout(() => nameInput.classList.remove('animate-shake', 'border-rose-500'), 400);
+        return;
+      }
+
+      try {
+        localStorage.setItem('familyMemberName', name);
+      } catch (e) {}
+
+      const btns = document.querySelectorAll('.action-btn');
+      btns.forEach(b => b.disabled = true);
+      showStatus("جاري تسجيل الحركة في النظام...", "loading");
+
+      const timeNow = document.getElementById('live-clock').textContent;
+      const recordSummary = `${status} (${timeNow})`;
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(response) {
+            showStatus(response || `تم تسجيل (${status}) بنجاح!`, "success");
+            btns.forEach(b => b.disabled = false);
+            try { localStorage.setItem('familyLastAction', recordSummary); } catch (e) {}
+            showLastRecord(recordSummary);
+          })
+          .withFailureHandler(function() {
+            showStatus("حدث خطأ أثناء الاتصال بالخادم، حاول مرة أخرى.", "error");
+            btns.forEach(b => b.disabled = false);
+          })
+          .recordEntry(name, status);
+        return;
+      }
+
+      try {
+        await fetch(APPS_SCRIPT_WEB_APP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ name: name, status: status })
+        });
+
+        showStatus(`تم إرسال تسجيل (${status}) لـ ${name} في ${timeNow}`, "success");
+        try { localStorage.setItem('familyLastAction', recordSummary); } catch (e) {}
+        showLastRecord(recordSummary);
+      } catch (err) {
+        showStatus("حدث خطأ أثناء الاتصال بالخادم، حاول مرة أخرى.", "error");
+      } finally {
+        btns.forEach(b => b.disabled = false);
+      }
+    }
+  </script>
+</body>
+</html>
