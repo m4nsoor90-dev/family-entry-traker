@@ -102,28 +102,40 @@
         <span id="live-clock" dir="ltr">--:-- --</span>
       </div>
 
-      <!-- أزرار إرفاق وحذف الخلفية الخاصة بالمالك (1239) فقط -->
-      <div id="owner-bg-controls" class="hidden items-center gap-1.5">
-        <input type="file" id="owner-bg-file" accept="image/*" class="hidden" onchange="handleOwnerBgUpload(event)">
+      <div class="flex items-center gap-1.5">
         <button 
           type="button" 
-          onclick="triggerOwnerBgUpload()" 
-          title="إرفاق صورة خلفية (منصور فقط)"
-          class="flex items-center gap-1.5 text-xs font-medium text-sky-200 bg-sky-500/15 hover:bg-sky-500/25 px-3 py-1.5 rounded-full border border-sky-400/30 transition-all cursor-pointer"
+          id="pin-btn"
+          onclick="openPinFlow()" 
+          title="الرقم السري"
+          class="flex items-center gap-1.5 text-xs font-medium text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-1.5 rounded-full border border-amber-400/30 transition-all cursor-pointer"
         >
-          <i data-lucide="image-plus" class="w-3.5 h-3.5 text-sky-300"></i>
-          <span>إرفاق صورة</span>
+          <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-300"></i>
+          <span>رقم سري</span>
         </button>
 
-        <button 
-          type="button" 
-          id="owner-remove-bg-btn"
-          onclick="resetOwnerBg()" 
-          title="حذف الخلفية المخصصة"
-          class="hidden items-center justify-center text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 p-1.5 rounded-full border border-rose-500/25 transition-all cursor-pointer"
-        >
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-        </button>
+        <div id="owner-bg-controls" class="hidden items-center gap-1.5">
+          <input type="file" id="owner-bg-file" accept="image/*" class="hidden" onchange="handleOwnerBgUpload(event)">
+          <button 
+            type="button" 
+            onclick="document.getElementById('owner-bg-file').click()" 
+            title="إرفاق صورة خلفية"
+            class="flex items-center gap-1.5 text-xs font-medium text-sky-200 bg-sky-500/15 hover:bg-sky-500/25 px-3 py-1.5 rounded-full border border-sky-400/30 transition-all cursor-pointer"
+          >
+            <i data-lucide="image-plus" class="w-3.5 h-3.5 text-sky-300"></i>
+            <span>إرفاق صورة</span>
+          </button>
+
+          <button 
+            type="button" 
+            id="owner-remove-bg-btn"
+            onclick="resetOwnerBg()" 
+            title="حذف الخلفية المخصصة"
+            class="hidden items-center justify-center text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 p-1.5 rounded-full border border-rose-500/25 transition-all cursor-pointer"
+          >
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
       </div>
 
       <div class="flex items-center gap-1.5 text-xs font-bold tracking-wide text-amber-300/90 bg-amber-500/10 px-3 py-1.5 rounded-full border border-amber-500/20">
@@ -155,7 +167,7 @@
           id="username" 
           placeholder="اكتب اسمك هنا..." 
           autocomplete="name"
-          oninput="updateGreeting()"
+          oninput="handleNameInput()"
           class="glass-input w-full py-3.5 pr-12 pl-10 rounded-2xl text-white placeholder-slate-500 text-base font-medium outline-none"
         />
         <button 
@@ -226,32 +238,32 @@
   </footer>
 
   <script>
-    // الرقم السري الخاص بالمالك (منصور)
-    const ADMIN_PIN = '1239';
-
-    // خلفية ثابتة اختيارية إذا رغبت بوضع رابط مباشر
-    const ADMIN_BG_URL = '';
-
-    // رابط ربط Google Apps Script
+    const OWNER_PIN = '1239';
     const APPS_SCRIPT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwlLX2sQH-KbizJSLH1oYz0W9AGyxJAt1fmYhJ91JnYB7_aDuov1bpU2qDXZcPrr-s/exec';
 
     lucide.createIcons();
 
-    let isOwnerUnlocked = false;
+    let isOwnerBgUnlocked = false;
+    let verifiedOwnerPin = '';
 
-    function isOwnerParamRequested() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        return params.get('owner') === '1';
-      } catch (e) {
-        return false;
-      }
+    function normalizeName(str) {
+      return String(str || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه');
     }
 
-    function syncOwnerControlsVisibility() {
+    function isOwnerName(name) {
+      const n = normalizeName(name);
+      return n === 'منصور' || n === 'mansour';
+    }
+
+    function setOwnerBgControlsVisible(visible) {
       const controls = document.getElementById('owner-bg-controls');
       if (!controls) return;
-      if (isOwnerParamRequested()) {
+      if (visible) {
         controls.classList.remove('hidden');
         controls.classList.add('flex');
       } else {
@@ -285,24 +297,136 @@
       }
     }
 
-    function triggerOwnerBgUpload() {
-      if (!isOwnerParamRequested()) return;
-
-      if (!isOwnerUnlocked) {
-        const enteredPin = prompt('أدخل الرقم السري الخاص بالمالك لتفعيل إرفاق الخلفية:');
-        if (enteredPin !== ADMIN_PIN) {
-          showStatus('الرقم السري غير صحيح.', 'error');
-          setTimeout(hideStatus, 2500);
-          return;
+    async function loadRemoteOwnerBackground() {
+      try {
+        const url = `${APPS_SCRIPT_WEB_APP_URL}?action=getConfig`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && data.ok) {
+          applyBackground(data.background || '');
+          try {
+            if (data.background) localStorage.setItem('ownerCustomBg', data.background);
+            else localStorage.removeItem('ownerCustomBg');
+          } catch (e) {}
         }
-        isOwnerUnlocked = true;
+      } catch (e) {}
+    }
+
+    function handleNameInput() {
+      const currentName = document.getElementById('username').value.trim();
+      updateGreeting();
+      if (!isOwnerName(currentName)) {
+        isOwnerBgUnlocked = false;
+        verifiedOwnerPin = '';
+        setOwnerBgControlsVisible(false);
+      }
+    }
+
+    async function openPinFlow() {
+      const nameInput = document.getElementById('username');
+      const rawName = nameInput.value.trim();
+
+      if (!rawName) {
+        showStatus('اكتب اسمك أولاً ثم اضغط زر الرقم السري.', 'error');
+        nameInput.classList.add('animate-shake', 'border-rose-500');
+        nameInput.focus();
+        setTimeout(() => nameInput.classList.remove('animate-shake', 'border-rose-500'), 400);
+        return;
       }
 
-      document.getElementById('owner-bg-file').click();
+      if (isOwnerName(rawName)) {
+        const enteredPin = prompt('أدخل الرقم السري الخاص بمنصور:');
+        if (enteredPin === null) return;
+        const cleanPin = enteredPin.trim();
+
+        showStatus('جاري التحقق من الرقم السري...', 'loading');
+        try {
+          const url = `${APPS_SCRIPT_WEB_APP_URL}?action=checkUser&name=${encodeURIComponent(rawName)}&pin=${encodeURIComponent(cleanPin)}`;
+          const res = await fetch(url);
+          const data = await res.json();
+
+          if (data && data.ok && cleanPin === OWNER_PIN) {
+            isOwnerBgUnlocked = true;
+            verifiedOwnerPin = cleanPin;
+            setOwnerBgControlsVisible(true);
+            try { localStorage.setItem('familyMemberName', rawName); } catch (e) {}
+            showStatus('تم التحقق بنجاح! يمكنك الآن إرفاق وتغيير الخلفية.', 'success');
+            setTimeout(hideStatus, 2500);
+          } else {
+            isOwnerBgUnlocked = false;
+            verifiedOwnerPin = '';
+            setOwnerBgControlsVisible(false);
+            showStatus((data && data.message) || 'الرقم السري غير صحيح.', 'error');
+            setTimeout(hideStatus, 2500);
+          }
+        } catch (e) {
+          showStatus('تعذر الاتصال بالخادم للتحقق.', 'error');
+        }
+        return;
+      }
+
+      isOwnerBgUnlocked = false;
+      verifiedOwnerPin = '';
+      setOwnerBgControlsVisible(false);
+
+      const enteredPin = prompt(`أدخل رقمك السري الخاص يا ${rawName} (إذا لم يكن لديك رقم سري سيُنشأ لك الآن):`);
+      if (enteredPin === null) return;
+      const cleanPin = enteredPin.trim();
+      if (!cleanPin) {
+        showStatus('الرجاء إدخال رقم سري.', 'error');
+        setTimeout(hideStatus, 2500);
+        return;
+      }
+
+      showStatus('جاري التحقق من حسابك...', 'loading');
+      try {
+        const url = `${APPS_SCRIPT_WEB_APP_URL}?action=checkUser&name=${encodeURIComponent(rawName)}&pin=${encodeURIComponent(cleanPin)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data && data.ok && data.isNewUser) {
+          await fetch(APPS_SCRIPT_WEB_APP_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'setUserPin', name: rawName, pin: cleanPin })
+          });
+          try { localStorage.setItem('familyMemberName', rawName); } catch (e) {}
+          showStatus(`تم حفظ رقمك السري الخاص بـ ${rawName} في النظام.`, 'success');
+          setTimeout(hideStatus, 2500);
+        } else if (data && data.ok && !data.isNewUser) {
+          try { localStorage.setItem('familyMemberName', rawName); } catch (e) {}
+          showStatus(`تم التحقق من رقمك السري يا ${rawName}.`, 'success');
+          setTimeout(hideStatus, 2500);
+        } else {
+          showStatus((data && data.message) || 'الرقم السري غير مطابق.', 'error');
+          setTimeout(hideStatus, 2500);
+        }
+      } catch (e) {
+        showStatus('حدث خطأ أثناء الاتصال بالخادم.', 'error');
+      }
+    }
+
+    async function saveOwnerBackgroundToSheet(bgDataUrl) {
+      await fetch(APPS_SCRIPT_WEB_APP_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'setOwnerBg',
+          name: document.getElementById('username').value.trim(),
+          pin: verifiedOwnerPin || OWNER_PIN,
+          background: bgDataUrl
+        })
+      });
     }
 
     function handleOwnerBgUpload(event) {
-      if (!isOwnerUnlocked) return;
+      if (!isOwnerBgUnlocked || !isOwnerName(document.getElementById('username').value)) {
+        setOwnerBgControlsVisible(false);
+        return;
+      }
+
       const file = event.target.files[0];
       if (!file) return;
 
@@ -311,14 +435,14 @@
         return;
       }
 
-      showStatus('جاري تجهيز الصورة كخلفية...', 'loading');
+      showStatus('جاري تجهيز وحفظ الخلفية...', 'loading');
 
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
-        img.onload = function() {
+        img.onload = async function() {
           const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 1280;
+          const MAX_WIDTH = 900;
           let width = img.width;
           let height = img.height;
 
@@ -332,14 +456,20 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
 
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.65);
+          if (compressedDataUrl.length > 49500) {
+            showStatus('حجم الصورة أكبر من حد الخلية في Google Sheets، اختر صورة أصغر.', 'error');
+            return;
+          }
+
           applyBackground(compressedDataUrl);
+          try { localStorage.setItem('ownerCustomBg', compressedDataUrl); } catch (err) {}
 
           try {
-            localStorage.setItem('ownerCustomBg', compressedDataUrl);
-            showStatus('تم تعيين صورة الخلفية بنجاح!', 'success');
+            await saveOwnerBackgroundToSheet(compressedDataUrl);
+            showStatus('تم تعيين وحفظ الخلفية في Google Sheets!', 'success');
           } catch (err) {
-            showStatus('تم تطبيق الخلفية لهذه الجلسة.', 'success');
+            showStatus('تم تطبيق الخلفية محلياً وتعذر الحفظ السحابي.', 'error');
           }
           setTimeout(hideStatus, 2500);
         };
@@ -348,22 +478,24 @@
       reader.readAsDataURL(file);
     }
 
-    function resetOwnerBg() {
-      if (!isOwnerUnlocked) {
-        const enteredPin = prompt('أدخل الرقم السري الخاص بالمالك لحذف الخلفية:');
-        if (enteredPin !== ADMIN_PIN) {
-          showStatus('الرقم السري غير صحيح.', 'error');
-          setTimeout(hideStatus, 2500);
-          return;
-        }
-        isOwnerUnlocked = true;
+    async function resetOwnerBg() {
+      if (!isOwnerBgUnlocked || !isOwnerName(document.getElementById('username').value)) {
+        setOwnerBgControlsVisible(false);
+        return;
       }
 
+      showStatus('جاري إزالة الخلفية المخصصة...', 'loading');
       try { localStorage.removeItem('ownerCustomBg'); } catch (e) {}
       const fileInput = document.getElementById('owner-bg-file');
       if (fileInput) fileInput.value = '';
-      applyBackground(ADMIN_BG_URL);
-      showStatus('تمت استعادة الخلفية الافتراضية.', 'success');
+      applyBackground('');
+
+      try {
+        await saveOwnerBackgroundToSheet('');
+        showStatus('تمت استعادة الخلفية الافتراضية وحفظها.', 'success');
+      } catch (err) {
+        showStatus('تمت استعادة الخلفية الافتراضية محلياً.', 'success');
+      }
       setTimeout(hideStatus, 2000);
     }
 
@@ -380,11 +512,12 @@
     updateClock();
 
     window.onload = function() {
-      syncOwnerControlsVisibility();
+      setOwnerBgControlsVisible(false);
 
-      let savedBg = '';
-      try { savedBg = localStorage.getItem('ownerCustomBg') || ''; } catch (e) {}
-      applyBackground(savedBg || ADMIN_BG_URL);
+      let cachedBg = '';
+      try { cachedBg = localStorage.getItem('ownerCustomBg') || ''; } catch (e) {}
+      if (cachedBg) applyBackground(cachedBg);
+      loadRemoteOwnerBackground();
 
       const savedName = localStorage.getItem('familyMemberName');
       const lastAction = localStorage.getItem('familyLastAction');
@@ -417,6 +550,9 @@
       try {
         localStorage.removeItem('familyMemberName');
       } catch (e) {}
+      isOwnerBgUnlocked = false;
+      verifiedOwnerPin = '';
+      setOwnerBgControlsVisible(false);
       const input = document.getElementById('username');
       input.value = '';
       input.focus();
@@ -496,28 +632,12 @@
       const timeNow = document.getElementById('live-clock').textContent;
       const recordSummary = `${status} (${timeNow})`;
 
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
-        google.script.run
-          .withSuccessHandler(function(response) {
-            showStatus(response || `تم تسجيل (${status}) بنجاح!`, "success");
-            btns.forEach(b => b.disabled = false);
-            try { localStorage.setItem('familyLastAction', recordSummary); } catch (e) {}
-            showLastRecord(recordSummary);
-          })
-          .withFailureHandler(function() {
-            showStatus("حدث خطأ أثناء الاتصال بالخادم، حاول مرة أخرى.", "error");
-            btns.forEach(b => b.disabled = false);
-          })
-          .recordEntry(name, status);
-        return;
-      }
-
       try {
         await fetch(APPS_SCRIPT_WEB_APP_URL, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ name: name, status: status })
+          body: JSON.stringify({ action: 'logMovement', name: name, status: status })
         });
 
         showStatus(`تم إرسال تسجيل (${status}) لـ ${name} في ${timeNow}`, "success");
