@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة تحكم منصور | الخلفية والتعليق</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tajawal', 'sans-serif'],
+          },
+          animation: {
+            'blob': 'blob 7s infinite',
+            'fade-in': 'fadeIn 0.4s ease-out forwards',
+          },
+          keyframes: {
+            blob: {
+              '0%': { transform: 'translate(0px, 0px) scale(1)' },
+              '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+              '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+              '100%': { transform: 'translate(0px, 0px) scale(1)' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0', transform: 'translateY(10px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top right, #0f172a, #1e1b4b, #090d16);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    #owner-bg-layer {
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    
+    .glass-card {
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .glass-input {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: all 0.25s ease;
+    }
+
+    .glass-input:focus {
+      background: rgba(15, 23, 42, 0.9);
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15);
+    }
+  </style>
+</head>
+<body class="text-slate-100 flex flex-col justify-center items-center p-4 relative selection:bg-sky-500 selection:text-white">
+
+  <div id="owner-bg-layer" class="fixed inset-0 z-0 hidden pointer-events-none">
+    <img id="owner-bg-img" src="" alt="خلفية النظام" class="w-full h-full object-cover" />
+    <div class="absolute inset-0 bg-slate-950/60 backdrop-blur-[1px]"></div>
+  </div>
+
+  <div id="default-blobs">
+    <div class="fixed top-10 left-10 w-72 h-72 bg-emerald-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-25 animate-blob pointer-events-none"></div>
+    <div class="fixed top-10 right-10 w-72 h-72 bg-sky-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-25 animate-blob animation-delay-2000 pointer-events-none"></div>
+    <div class="fixed -bottom-8 left-20 w-72 h-72 bg-rose-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-20 animate-blob animation-delay-4000 pointer-events-none"></div>
+  </div>
+
+  <main class="glass-card w-full max-w-md rounded-3xl p-6 sm:p-8 relative z-10 animate-fade-in">
+    
+    <div class="flex justify-between items-center gap-2 mb-6 pb-4 border-b border-white/10">
+      <div class="flex items-center gap-2 text-sky-400 bg-sky-950/60 px-3 py-1.5 rounded-full border border-sky-500/20 text-xs font-medium">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+        <span>صفحة منصور الخاصة</span>
+      </div>
+
+      <a 
+        href="index.html" 
+        class="flex items-center gap-1.5 text-xs font-bold text-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 px-3 py-1.5 rounded-full border border-emerald-400/30 transition-all"
+      >
+        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+        <span>صفحة الأهل</span>
+      </a>
+    </div>
+
+    <!-- قسم التحقق بالاسم والرقم السري 1239 -->
+    <div id="auth-panel" class="space-y-4">
+      <div class="text-center mb-4">
+        <h1 class="text-2xl font-extrabold text-white mb-1">تحكم منصور بالنظام</h1>
+        <p class="text-slate-400 text-xs">أدخل اسمك والرقم السري لتغيير الخلفية وكتابة تعليق للأهل</p>
+      </div>
+
+      <div>
+        <label for="admin-name" class="block text-xs font-medium text-slate-300 mb-1.5">الاسم</label>
+        <input 
+          type="text" 
+          id="admin-name" 
+          value="منصور" 
+          class="glass-input w-full py-3 px-4 rounded-2xl text-white text-sm outline-none"
+        />
+      </div>
+
+      <div>
+        <label for="admin-pin" class="block text-xs font-medium text-slate-300 mb-1.5">الرقم السري</label>
+        <input 
+          type="password" 
+          id="admin-pin" 
+          placeholder="أدخل الرقم السري (1239)" 
+          inputmode="numeric"
+          class="glass-input w-full py-3 px-4 rounded-2xl text-white text-sm outline-none"
+        />
+      </div>
+
+      <button 
+        type="button" 
+        onclick="unlockAdmin()"
+        class="w-full bg-gradient-to-br from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold py-3.5 px-5 rounded-2xl shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2"
+      >
+        <i data-lucide="key-round" class="w-4 h-4"></i>
+        <span>دخول لوحة التحكم</span>
+      </button>
+    </div>
+
+    <!-- لوحة التعديل بعد التحقق -->
+    <div id="controls-panel" class="hidden space-y-5">
+      <div class="text-center">
+        <h1 class="text-xl font-extrabold text-white mb-1">تخصيص الخلفية والتعليق</h1>
+        <p class="text-slate-400 text-xs">أي حفظ هنا يظهر عند الأهل عند فتح الرابط</p>
+      </div>
+
+      <!-- تغيير الخلفية -->
+      <div class="rounded-2xl p-4 bg-white/5 border border-white/10 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-sky-300 flex items-center gap-1.5">
+            <i data-lucide="image" class="w-4 h-4"></i>
+            <span>خلفية صفحة الأهل</span>
+          </span>
+          <button 
+            type="button" 
+            onclick="removeBackground()" 
+            class="text-xs text-rose-300 hover:text-rose-200 underline cursor-pointer"
+          >
+            إزالة الخلفية
+          </button>
+        </div>
+
+        <input type="file" id="bg-file-input" accept="image/*" class="hidden" onchange="handleBgFile(event)">
+        <button 
+          type="button" 
+          onclick="document.getElementById('bg-file-input').click()"
+          class="w-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 font-bold py-3 px-4 rounded-xl border border-sky-400/30 transition-all cursor-pointer flex items-center justify-center gap-2 text-sm"
+        >
+          <i data-lucide="image-plus" class="w-4 h-4"></i>
+          <span>اختر صورة من جهازك</span>
+        </button>
+      </div>
+
+      <!-- كتابة تعليق للأهل -->
+      <div class="rounded-2xl p-4 bg-white/5 border border-white/10 space-y-3">
+        <label for="owner-note-input" class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+          <i data-lucide="message-square-text" class="w-4 h-4"></i>
+          <span>تعليق / رسالة تظهر للأهل</span>
+        </label>
+        <textarea 
+          id="owner-note-input" 
+          rows="3" 
+          placeholder="اكتب رسالتك أو تعليقك للأهل هنا..."
+          class="glass-input w-full p-3 rounded-xl text-white placeholder-slate-500 text-sm outline-none resize-none"
+        ></textarea>
+        <button 
+          type="button" 
+          onclick="saveNoteOnly()"
+          class="w-full bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold py-3 px-4 rounded-xl shadow transition-all cursor-pointer flex items-center justify-center gap-2 text-sm"
+        >
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>حفظ ونشر التعليق للأهل</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="status-container" class="hidden mt-5 rounded-2xl p-3.5 text-xs font-medium flex items-center gap-2.5 border" role="status">
+      <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+      <span id="status-msg"></span>
+    </div>
+
+  </main>
+
+  <script>
+    const OWNER_PIN = '1239';
+    const APPS_SCRIPT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwlLX2sQH-KbizJSLH1oYz0W9AGyxJAt1fmYhJ91JnYB7_aDuov1bpU2qDXZcPrr-s/exec';
+
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+
+    let currentBgData = '';
+
+    function toLatinDigits(str) {
+      return String(str || '')
+        .trim()
+        .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
+        .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
+    }
+
+    function normalizeName(str) {
+      return String(str || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه');
+    }
+
+    function isOwnerName(name) {
+      const n = normalizeName(name);
+      return n === 'منصور' || n === 'mansour';
+    }
+
+    function applyBackground(bg) {
+      const layer = document.getElementById('owner-bg-layer');
+      const img = document.getElementById('owner-bg-img');
+      const blobs = document.getElementById('default-blobs');
+      currentBgData = bg || '';
+      if (currentBgData) {
+        img.src = currentBgData;
+        layer.classList.remove('hidden');
+        blobs.classList.add('hidden');
+      } else {
+        img.src = '';
+        layer.classList.add('hidden');
+        blobs.classList.remove('hidden');
+      }
+    }
+
+    function showAdminStatus(msg, type = 'info') {
+      const box = document.getElementById('status-container');
+      const text = document.getElementById('status-msg');
+      box.classList.remove('hidden', 'bg-sky-500/20', 'border-sky-500/30', 'text-sky-200', 'bg-emerald-500/20', 'border-emerald-500/30', 'text-emerald-200', 'bg-rose-500/20', 'border-rose-500/30', 'text-rose-200');
+      if (type === 'success') {
+        box.classList.add('bg-emerald-500/20', 'border-emerald-500/30', 'text-emerald-200');
+      } else if (type === 'error') {
+        box.classList.add('bg-rose-500/20', 'border-rose-500/30', 'text-rose-200');
+      } else {
+        box.classList.add('bg-sky-500/20', 'border-sky-500/30', 'text-sky-200');
+      }
+      text.textContent = msg;
+    }
+
+    async function loadCurrentSettings() {
+      try {
+        const res = await fetch(`${APPS_SCRIPT_WEB_APP_URL}?t=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.ok) {
+          applyBackground(data.background || '');
+          document.getElementById('owner-note-input').value = data.note || '';
+        }
+      } catch (e) {}
+    }
+
+    function unlockAdmin() {
+      const nameVal = document.getElementById('admin-name').value.trim();
+      const pinVal = toLatinDigits(document.getElementById('admin-pin').value);
+
+      if (!isOwnerName(nameVal)) {
+        showAdminStatus('هذه الصفحة مخصصة لاسم منصور فقط.', 'error');
+        return;
+      }
+      if (pinVal !== OWNER_PIN) {
+        showAdminStatus('الرقم السري غير صحيح (المطلوب: 1239).', 'error');
+        return;
+      }
+
+      document.getElementById('auth-panel').classList.add('hidden');
+      document.getElementById('controls-panel').classList.remove('hidden');
+      showAdminStatus('تم الدخول بنجاح. يمكنك الآن تغيير الخلفية أو نشر تعليق.', 'success');
+      loadCurrentSettings();
+    }
+
+    async function pushOwnerSettings(payloadExtra) {
+      const nameVal = document.getElementById('admin-name').value.trim() || 'منصور';
+      const pinVal = toLatinDigits(document.getElementById('admin-pin').value) || OWNER_PIN;
+
+      await fetch(APPS_SCRIPT_WEB_APP_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({
+          action: 'updateOwnerSettings',
+          name: nameVal,
+          pin: pinVal
+        }, payloadExtra))
+      });
+    }
+
+    function compressForSheet(img) {
+      const steps = [
+        { w: 640, q: 0.5 },
+        { w: 480, q: 0.4 },
+        { w: 360, q: 0.3 }
+      ];
+      for (const s of steps) {
+        const canvas = document.createElement('canvas');
+        let w = img.width;
+        let h = img.height;
+        if (w > s.w) {
+          h = Math.round((h * s.w) / w);
+          w = s.w;
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const out = canvas.toDataURL('image/jpeg', s.q);
+        if (out.length <= 48000) return out;
+      }
+      return '';
+    }
+
+    function handleBgFile(event) {
+      const file = event.target.files[0];
+      if (!file || !file.type.startsWith('image/')) {
+        showAdminStatus('اختر ملف صورة صالح.', 'error');
+        return;
+      }
+
+      showAdminStatus('جاري ضغط وحفظ الخلفية...', 'info');
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = async function() {
+          const compressed = compressForSheet(img);
+          if (!compressed) {
+            showAdminStatus('الصورة كبيرة جداً لخلية Google Sheets، اختر صورة أصغر.', 'error');
+            return;
+          }
+          applyBackground(compressed);
+          try {
+            await pushOwnerSettings({ background: compressed });
+            showAdminStatus('تم حفظ الخلفية وستظهر في صفحة الأهل.', 'success');
+          } catch (err) {
+            showAdminStatus('تعذر إرسال الخلفية للخادم.', 'error');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function removeBackground() {
+      showAdminStatus('جاري إزالة الخلفية...', 'info');
+      applyBackground('');
+      try {
+        await pushOwnerSettings({ background: '' });
+        showAdminStatus('تمت إزالة الخلفية المخصصة.', 'success');
+      } catch (err) {
+        showAdminStatus('تعذر إزالة الخلفية.', 'error');
+      }
+    }
+
+    async function saveNoteOnly() {
+      const noteText = document.getElementById('owner-note-input').value.trim();
+      showAdminStatus('جاري نشر التعليق للأهل...', 'info');
+      try {
+        await pushOwnerSettings({ note: noteText });
+        showAdminStatus('تم حفظ التعليق وسيظهر عند الأهل فوراً.', 'success');
+      } catch (err) {
+        showAdminStatus('تعذر حفظ التعليق.', 'error');
+      }
+    }
+  </script>
+</body>
+</html>
